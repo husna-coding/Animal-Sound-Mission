@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>🦊 Save the Animal Sounds!</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Baloo 2',cursive;-webkit-text-size-adjust:100%}
+#game{width:100vw;height:100vh;position:relative;overflow:hidden;background:#111}
+
+/* ── TABLET/TOUCH GLOBAL ─────────────────── */
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+input{-webkit-appearance:none;appearance:none;font-size:16px!important} /* prevent iOS zoom on focus */
+.scr{position:absolute;inset:0;display:none;background-size:cover;background-position:center}
+.scr.on{display:block}
+
+/* ── TOPBAR ─────────────────────────────── */
+.topbar{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:30;background:rgba(0,0,0,.58);backdrop-filter:blur(12px);border-radius:99px;padding:14px 30px;border:1px solid rgba(255,255,255,.15)}
+.topbar-loc{font-size:1.3rem;font-weight:900;color:#FFD700}
+
+/* ── INSTRUCTION BADGE (pushed down) ───── */
+.instr-badge{position:absolute;top:138px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);color:#222;border-radius:99px;padding:11px 30px;font-size:1.05rem;font-weight:700;z-index:20;display:flex;align-items:center;gap:9px;box-shadow:0 4px 22px rgba(0,0,0,.28);white-space:nowrap}
+
+/* ── SOUND BTN ──────────────────────────── */
+.sndbtn{background:#FFB830;color:#5A3200;border:none;border-radius:99px;padding:14px 28px;font-family:'Baloo 2',cursive;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #9A6600;display:flex;align-items:center;gap:7px;transition:transform .1s;min-height:52px}
+.sndbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #9A6600}
+.sndbtn.playing{background:#FF9500;color:#fff}
+.si{font-size:1.1rem}
+.sndbtn.playing .si{animation:wave .4s ease infinite alternate}
+@keyframes wave{to{transform:scale(1.3) rotate(10deg)}}
+
+/* ── BUTTONS ──────────────────────────── */
+.bigbtn{border:none;border-radius:22px;padding:18px 48px;cursor:pointer;font-family:'Baloo 2',cursive;font-size:1.25rem;font-weight:800;transition:transform .1s,box-shadow .1s;white-space:nowrap;min-height:60px}
+.bigbtn:active{transform:translateY(4px)!important}
+.bigbtn.red{background:#FF5252;color:#fff;box-shadow:0 6px 0 #B01A1A}.bigbtn.red:active{box-shadow:0 2px 0 #B01A1A}
+.bigbtn.green{background:#22CC66;color:#fff;box-shadow:0 6px 0 #107A38}.bigbtn.green:active{box-shadow:0 2px 0 #107A38}
+.bigbtn.amber{background:#FFB830;color:#5A3200;box-shadow:0 6px 0 #9A6600}.bigbtn.amber:active{box-shadow:0 2px 0 #9A6600}
+.bigbtn.purple{background:#8855EE;color:#fff;box-shadow:0 6px 0 #4420AA}.bigbtn.purple:active{box-shadow:0 2px 0 #4420AA}
+
+/* ── ANIMAL CARD ───────────────────────── */
+.ab{display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;border:none;background:none;padding:8px;transition:transform .2s;min-width:44px;min-height:44px}
+.ab:hover{transform:translateY(-14px) scale(1.08)}
+.ab:active{transform:scale(.9)}
+.ab.disabled{cursor:not-allowed;pointer-events:none}
+.ab img{object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.6));transition:filter .25s}
+.ab-nm{background:rgba(0,0,0,.68);color:#fff;padding:8px 24px;border-radius:99px;font-size:1rem;font-weight:800;backdrop-filter:blur(4px)}
+/* bob: delay via CSS var — FIXED: duration before delay in shorthand */
+.ab.bob img{animation:bob 2.2s ease var(--delay,0s) infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+.ab.ok img{filter:drop-shadow(0 0 28px #00FF88) drop-shadow(0 6px 20px rgba(0,0,0,.4))}
+.ab.ok .ab-nm{background:rgba(0,180,80,.9)}
+.ab.no img{filter:drop-shadow(0 0 20px #FF4444) drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.ab.no .ab-nm{background:rgba(220,40,40,.9)}
+.ab.happy img{filter:drop-shadow(0 0 22px #FFD700) drop-shadow(0 6px 20px rgba(0,0,0,.35))}
+.ab.sad img{filter:grayscale(90%) drop-shadow(0 4px 10px rgba(0,0,0,.4));opacity:.45}
+.ab-card{display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;border:none;padding:20px 24px 16px;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);border-radius:26px;border:3px solid rgba(255,255,255,.18);transition:transform .2s,background .2s,border-color .2s;min-width:44px;min-height:44px}
+.ab-card:hover{transform:translateY(-14px) scale(1.07);background:rgba(0,0,0,.42);border-color:rgba(255,255,255,.35)}
+.ab-card:active{transform:scale(.9)}
+.ab-card.disabled{cursor:not-allowed;pointer-events:none}
+.ab-card img{object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55));transition:filter .25s}
+.ab-card .ab-nm{background:rgba(0,0,0,.72);color:#fff;padding:8px 24px;border-radius:99px;font-size:1rem;font-weight:800}
+.ab-card.ok{background:rgba(0,220,100,.3);border-color:#00CC66}
+.ab-card.ok img{filter:drop-shadow(0 0 28px #00FF88) drop-shadow(0 6px 18px rgba(0,0,0,.4))}
+.ab-card.ok .ab-nm{background:rgba(0,180,80,.9)}
+.ab-card.no{background:rgba(255,80,80,.3);border-color:#FF4444}
+.ab-card.no img{filter:drop-shadow(0 0 20px #FF4444)}
+.ab-card.no .ab-nm{background:rgba(220,40,40,.9)}
+.ab-card.bob img{animation:bob 2.2s ease var(--delay,0s) infinite}
+
+/* ── FEEDBACK TOAST ───────────────────── */
+.fb-toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);padding:14px 38px;border-radius:99px;font-size:1.15rem;font-weight:800;z-index:30;display:none;white-space:nowrap;box-shadow:0 6px 28px rgba(0,0,0,.4)}
+.fb-toast.ok{display:block;background:#00CC66;color:#fff;animation:toastIn .3s ease}
+.fb-toast.no{display:block;background:#FF4444;color:#fff;animation:toastIn .3s ease}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) scale(.85)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+
+/* ── KEYFRAMES ────────────────────────── */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes foxB{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-20px) rotate(3deg)}}
+@keyframes foxBig{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.06) rotate(2deg)}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translate(-50%,28px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes confFall{from{transform:translateY(-80px) rotate(0);opacity:1}to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes twinkle{0%,100%{opacity:.14;transform:scale(1)}50%{opacity:1;transform:scale(1.6)}}
+@keyframes ember{0%{opacity:0;transform:translateY(0)}30%{opacity:1}90%{opacity:.4}100%{opacity:0;transform:translateY(-65vh)}}
+@keyframes leafFloat{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-30px) rotate(30deg) translateX(15px)}100%{transform:translateY(0) rotate(0)}}
+@keyframes birdFly{0%{transform:translateX(-120px);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateX(120vw) translateY(-40px);opacity:0}}
+@keyframes sunPulse{0%,100%{box-shadow:0 0 30px 10px rgba(255,220,80,.4)}50%{box-shadow:0 0 60px 20px rgba(255,220,80,.7)}}
+@keyframes lightRay{0%,100%{opacity:.08}50%{opacity:.18}}
+@keyframes habitatUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes animalWalkIn{from{transform:translateX(-80px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 10px #00FF88)}50%{filter:drop-shadow(0 0 30px #00FF88) drop-shadow(0 0 60px rgba(0,255,136,.5))}}
+@keyframes foxRunOff{from{transform:translateX(0) rotate(-3deg)}to{transform:translateX(110vw) rotate(0)}}
+@keyframes foxChaseIn{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes catIntoDoor{0%{transform:translateY(0) scale(1);opacity:1}45%{transform:translateY(-18px) scale(.75);opacity:.8}80%{transform:translateY(-55px) scale(.25);opacity:.4}100%{transform:translateY(-80px) scale(.02);opacity:0}}
+
+/* ════════ COVER SCREEN ═════════════════ */
+#scover{background:radial-gradient(ellipse at 50% 35%,#1a0a3a 0%,#2e1060 40%,#0a0518 100%)}
+/* Twinkling stars on cover */
+#scover::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,.7) 0%, transparent 100%),
+  radial-gradient(1.5px 1.5px at 65% 8%, rgba(255,255,255,.6) 0%, transparent 100%),
+  radial-gradient(2px 2px at 83% 30%, rgba(255,255,255,.8) 0%, transparent 100%),
+  radial-gradient(1px 1px at 33% 5%, rgba(255,255,255,.5) 0%, transparent 100%),
+  radial-gradient(2px 2px at 90% 14%, rgba(255,230,100,.8) 0%, transparent 100%),
+  radial-gradient(1.5px 1.5px at 48% 22%, rgba(255,255,255,.6) 0%, transparent 100%),
+  radial-gradient(1px 1px at 7% 42%, rgba(255,255,255,.4) 0%, transparent 100%),
+  radial-gradient(2px 2px at 72% 38%, rgba(255,255,255,.55) 0%, transparent 100%);
+  pointer-events:none;animation:twinkle 3s ease infinite;}
+.cover-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;z-index:10;padding:2rem}
+.cover-animals-row{display:flex;gap:32px;align-items:flex-end;margin-bottom:.5rem}
+.cover-animals-row .ab img{width:165px;height:165px}
+.cover-animals-row .ab img[alt="Cow"]{width:185px;height:185px}
+.cover-badge{background:rgba(255,200,80,.18);backdrop-filter:blur(6px);color:#FFD700;border-radius:99px;padding:7px 24px;font-size:.9rem;font-weight:700;border:1.5px solid rgba(255,200,80,.4);letter-spacing:.04em}
+.cover-title{font-size:4rem;font-weight:900;color:#fff;text-align:center;line-height:1.1;text-shadow:0 4px 28px rgba(120,50,255,.6),0 2px 0 rgba(0,0,0,.2)}
+.cover-sub{font-size:1.1rem;font-weight:600;color:rgba(255,255,255,.85);text-align:center;max-width:480px;background:rgba(255,255,255,.06);padding:12px 24px;border-radius:16px;border:1px solid rgba(255,255,255,.12)}
+@keyframes coverAnimalIn{from{opacity:0;transform:translateY(40px) scale(.7)}to{opacity:1;transform:translateY(0) scale(1)}}
+.cover-anim-0{animation:coverAnimalIn .55s cubic-bezier(.22,1,.36,1) .1s both}
+.cover-anim-1{animation:coverAnimalIn .55s cubic-bezier(.22,1,.36,1) .28s both}
+.cover-anim-2{animation:coverAnimalIn .55s cubic-bezier(.22,1,.36,1) .46s both}
+
+/* ════════ PLAYER SCREEN ════════════════ */
+#splayer{background:radial-gradient(ellipse at 50% 40%,#0d1f3a 0%,#0a1525 60%,#050b14 100%)}
+.player-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;z-index:10;padding:2rem}
+.player-question{font-size:2.4rem;font-weight:900;color:#fff;text-align:center;text-shadow:0 3px 18px rgba(0,0,0,.4)}
+.player-question span{color:#FFD700}
+.player-video-frame{position:relative;width:300px;height:300px;border-radius:50%;overflow:hidden;border:4px solid rgba(255,215,0,.6);box-shadow:0 0 40px rgba(255,180,0,.3),0 0 80px rgba(255,180,0,.15)}
+.player-video-frame video{width:100%;height:100%;object-fit:cover}
+.player-btn-row{display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center}
+.player-btn{border:none;border-radius:22px;padding:18px 48px;cursor:pointer;font-family:'Baloo 2',cursive;font-size:1.25rem;font-weight:800;transition:transform .1s,box-shadow .1s;min-height:64px;touch-action:manipulation}
+.player-btn:active{transform:translateY(3px)}
+.player-btn.yes{background:#22CC66;color:#fff;box-shadow:0 5px 0 #107A38}.player-btn.yes:active{box-shadow:0 2px 0 #107A38}
+.player-btn.no{background:#FF5252;color:#fff;box-shadow:0 5px 0 #B01A1A}.player-btn.no:active{box-shadow:0 2px 0 #B01A1A}
+/* Name entry */
+.name-entry{display:flex;flex-direction:column;align-items:center;gap:20px}
+.name-label{font-size:1.7rem;font-weight:900;color:#fff;text-align:center}
+.name-input{padding:16px 28px;border-radius:20px;border:3px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);backdrop-filter:blur(8px);color:#fff;font-family:'Baloo 2',cursive;font-size:1.4rem;font-weight:700;text-align:center;outline:none;width:360px;max-width:90vw;transition:border-color .2s}
+.name-input::placeholder{color:rgba(255,255,255,.35)}
+.name-input:focus{border-color:#FFD700}
+@keyframes playerFadeIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.player-wrap.fade-in{animation:playerFadeIn .45s ease}
+
+/* ════════ BGM TOGGLE BUTTON ════════════ */
+#bgm-toggle{position:fixed;top:16px;right:16px;z-index:999;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.2);border-radius:99px;width:56px;height:56px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;transition:background .2s,transform .1s;color:#fff;touch-action:manipulation}
+#bgm-toggle:hover{background:rgba(0,0,0,.65)}
+#bgm-toggle:active{transform:scale(.92)}
+
+/* ════════ INTRO ════════════════════════ */
+#si{background:linear-gradient(175deg,#5BC8F5 0%,#A0DCFF 28%,#72D872 62%,#3EAA3E 100%)}
+#si::before{content:'';position:absolute;width:380px;height:130px;border-radius:50%;background:rgba(255,255,255,.4);top:55px;left:-60px;animation:float 5s ease infinite;pointer-events:none}
+#si::after{content:'';position:absolute;width:240px;height:88px;border-radius:50%;background:rgba(255,255,255,.38);top:72px;right:60px;animation:float 6.2s ease infinite .9s;pointer-events:none}
+.leaf-deco{position:absolute;pointer-events:none;opacity:.75;animation:leafFloat var(--d) ease infinite var(--del);font-size:1.6rem}
+.si-content{position:absolute;top:0;left:0;right:0;bottom:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:10}
+.intro-badge{background:rgba(255,255,255,.28);backdrop-filter:blur(6px);color:#fff;border-radius:99px;padding:7px 24px;font-size:.9rem;font-weight:700;border:1.5px solid rgba(255,255,255,.45);letter-spacing:.04em}
+.intro-title{font-size:4.2rem;font-weight:900;color:#fff;text-align:center;line-height:1.1;text-shadow:0 4px 22px rgba(0,0,0,.2),0 2px 0 rgba(0,0,0,.1)}
+.intro-sub{font-size:1.1rem;font-weight:600;color:rgba(255,255,255,.92);text-align:center}
+.intro-instr{background:rgba(255,255,255,.22);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,.4);border-radius:99px;padding:11px 28px;font-size:1rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:9px}
+.si-animals{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);display:flex;gap:50px;align-items:flex-end;z-index:10}
+.si-animals .ab img{width:195px;height:195px}
+#intro-hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#2A2A2A;padding:10px 30px;border-radius:99px;font-size:.95rem;font-weight:700;z-index:10;box-shadow:0 4px 14px rgba(0,0,0,.14);white-space:nowrap;transition:opacity .4s}
+#intro-next{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:20;display:none;animation:slideUp .4s ease}
+
+
+
+@keyframes zoomIn{0%{transform:scale(1) translateY(0)}40%{transform:scale(1.55) translateY(-18px)}80%{transform:scale(1.22) translateY(-8px)}100%{transform:scale(1) translateY(0)}}
+.ab.zooming img{animation:zoomIn .7s ease forwards!important}
+/* Playback state in mimic (removed) */
+#sc{background:radial-gradient(ellipse at 35% 50%,#3d0f00 0%,#1a0500 55%,#0a0000 100%)}
+#sc-embers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#FF6B00;animation:ember var(--d) linear infinite;opacity:0}
+/* Fox: positioned in center-left, image animates INSIDE wrapper so transform is not overridden */
+.sc-fox-wrap{position:absolute;left:36%;top:50%;transform:translate(-50%,-50%);z-index:10;text-align:center}
+.sc-fox-wrap .fox-inner{display:inline-block;animation:foxBig 1.1s ease infinite}
+.sc-fox-wrap img{width:320px;height:320px;object-fit:contain;filter:drop-shadow(0 0 45px rgba(255,80,0,.65));display:block}
+.speech-bub{position:relative;background:#FF5252;color:#fff;border-radius:22px;padding:14px 24px;font-size:1.05rem;font-weight:700;max-width:290px;margin:10px auto 0;box-shadow:0 4px 18px rgba(0,0,0,.4);text-align:center;line-height:1.35}
+.speech-bub::before{content:'';position:absolute;top:-12px;left:50%;transform:translateX(-50%);border:12px solid transparent;border-bottom-color:#FF5252;border-top:0}
+.sc-right{position:absolute;right:6%;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;align-items:center;gap:24px}
+.sc-headline{font-size:3.2rem;font-weight:900;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.55);text-align:center;line-height:1.1}
+.sc-sad-row{display:flex;gap:32px;align-items:flex-end}
+.sc-sad-row .ab img{width:145px;height:145px}
+.sc-sad-row .ab-nm{font-size:.85rem}
+.sc-help{color:rgba(255,255,255,.72);font-size:.95rem;font-weight:700;text-align:center;line-height:1.55}
+#sc-cta{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);z-index:10}
+
+/* ════════ MAP ════════════════════════════ */
+#sm{background:linear-gradient(165deg,#091a2e 0%,#0d3555 50%,#061422 100%)}
+#sm-stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.star-dot{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d) ease infinite}
+.sm-hdr{position:absolute;top:30px;left:50%;transform:translateX(-50%);text-align:center;z-index:10}
+.sm-hdr h2{font-size:2.4rem;font-weight:900;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.45)}
+.sm-hdr p{font-size:.95rem;color:rgba(255,255,255,.65);font-weight:600;margin-top:4px}
+.map-row{position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);display:flex;gap:24px;align-items:center;z-index:10}
+.mb{position:relative;border-radius:22px;overflow:visible;cursor:pointer;transition:all .45s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 32px rgba(0,0,0,.55);border:3px solid rgba(255,255,255,.2)}
+.mb-inner{position:relative;border-radius:20px;overflow:hidden;width:100%;height:100%}
+.mb.active{width:340px;height:328px;box-shadow:0 12px 44px rgba(0,230,120,.35);border-color:rgba(255,255,255,.4)}
+.mb.done{width:272px;height:258px;border-color:#22CC66;box-shadow:0 8px 28px rgba(0,255,100,.22)}
+.mb.locked{width:230px;height:218px;opacity:.38;cursor:not-allowed;filter:grayscale(60%)}
+.mb:hover:not(.locked){transform:translateY(-10px) scale(1.04)}
+.mb:active:not(.locked){transform:scale(.97)}
+.mb-bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:filter .4s}
+.mb.locked .mb-bg{filter:grayscale(80%)}
+.mb-ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.75) 0%,rgba(0,0,0,.02) 60%)}
+.mb-animal{position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);object-fit:contain;filter:drop-shadow(0 4px 14px rgba(0,0,0,.55));transition:all .35s}
+.mb.active .mb-animal{width:118px;height:118px;animation:float 2.2s ease infinite}
+.mb.done .mb-animal{width:96px;height:96px}
+.mb.locked .mb-animal{width:80px;height:80px}
+.mb:hover:not(.locked) .mb-animal{transform:translate(-50%,-58%) scale(1.1)}
+.mb-bot{position:absolute;bottom:0;left:0;right:0;padding:12px;text-align:center}
+.mb-lbl{font-size:.9rem;font-weight:800;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.mb-done-badge{position:absolute;top:10px;right:10px;background:#22CC66;color:#fff;border-radius:99px;padding:4px 12px;font-size:.72rem;font-weight:800;display:none}
+.mb.done .mb-done-badge{display:block}
+.mb-lock{position:absolute;top:10px;right:10px;font-size:1.4rem;display:none}
+.mb.locked .mb-lock{display:block}
+.mb.active::after{content:'';position:absolute;inset:-3px;border-radius:24px;border:3px solid rgba(255,255,255,.5);animation:pulse 2s ease infinite;pointer-events:none}
+/* FOX BADGE on active card */
+.mb-fox-badge{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:rgba(255,80,0,.9);color:#fff;border-radius:99px;padding:5px 14px;font-size:.76rem;font-weight:800;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.4);display:none;animation:float 1.2s ease infinite;z-index:5}
+.mb.fox-here .mb-fox-badge{display:block}
+/* Map progress */
+.map-prog-wrap{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);width:500px;z-index:10}
+.map-prog-lbl{text-align:center;color:rgba(255,255,255,.75);font-size:.9rem;font-weight:700;margin-bottom:7px}
+.map-prog-tr{height:14px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+.map-prog-fi{height:100%;background:linear-gradient(90deg,#22CC66,#FFD700);border-radius:99px;transition:width .6s ease}
+#boss-btn{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:10;display:none;animation:float 1.4s ease infinite}
+/* Fox running on map */
+#map-fox-runner{position:absolute;width:90px;height:90px;object-fit:contain;z-index:50;pointer-events:none;filter:drop-shadow(0 0 20px rgba(255,100,0,.7));transition:left 2.2s cubic-bezier(.22,1,.36,1),top 2.2s cubic-bezier(.22,1,.36,1);display:none;transform:translate(-50%,-50%)}
+
+/* ════════ MINI FOX (on game screens) ════ */
+.mini-fox-wrap{position:absolute;bottom:52px;left:2%;z-index:25;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mini-fox-img{width:95px;height:95px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(255,80,0,.5));animation:foxB 1.3s ease infinite;transition:transform .5s ease}
+.mini-fox-img.run-off{animation:foxRunOff 1.8s ease forwards!important}
+.mini-fox-bubble{background:rgba(30,0,0,.85);color:#fff;border-radius:14px;padding:8px 12px;font-size:.75rem;font-weight:800;max-width:130px;text-align:center;line-height:1.3;backdrop-filter:blur(4px);border:1px solid rgba(255,80,0,.4);position:relative}
+.mini-fox-bubble::after{content:'';position:absolute;bottom:-10px;left:20px;border:10px solid transparent;border-top-color:rgba(30,0,0,.85);border-bottom:0}
+
+/* ════════ FARM ═══════════════════════════ */
+#sfarm{background-image:url('https://www.image2url.com/r2/default/images/1776342702969-b37fd948-f7aa-4e77-9a3f-2f357d478475.avif')}
+.farm-sun{position:absolute;top:40px;right:80px;width:80px;height:80px;background:radial-gradient(circle,#FFE44A 40%,#FFBB00 70%,transparent 100%);border-radius:50%;z-index:5;animation:sunPulse 3s ease infinite}
+@keyframes sunPulse{0%,100%{box-shadow:0 0 30px 10px rgba(255,220,80,.4)}50%{box-shadow:0 0 60px 20px rgba(255,220,80,.7)}}
+.farm-bird{position:absolute;font-size:1.6rem;z-index:5;animation:birdFly var(--d) linear var(--del) infinite;top:var(--t)}
+.farm-animals{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);display:flex;gap:90px;align-items:flex-end;z-index:10}
+.farm-animals .ab-card img{width:230px;height:230px}
+
+/* ════════ FOREST ════════════════════════ */
+#sforest{background-image:url('https://www.image2url.com/r2/default/images/1776388767113-4097193d-16e9-4e74-b6c3-f3bc55ca5f44.png')}
+.light-ray{position:absolute;width:3px;background:linear-gradient(to bottom,rgba(255,240,180,.55),transparent);transform-origin:top center;pointer-events:none;animation:lightRay var(--d) ease infinite var(--del);border-radius:99px;z-index:2}
+.forest-leaf{position:absolute;font-size:1.3rem;pointer-events:none;opacity:.8;animation:leafFloat var(--d) ease infinite var(--del);z-index:3}
+.forest-item{position:absolute;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;transition:transform .15s;z-index:10;min-width:80px;min-height:80px}
+.forest-item:hover{transform:translateY(-10px) scale(1.1)}
+.forest-item:active{transform:scale(.88)}
+.forest-item .fi-card{background:rgba(0,0,0,.32);backdrop-filter:blur(6px);border-radius:22px;border:2px solid rgba(255,255,255,.16);padding:18px 20px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:background .2s,border-color .2s}
+.forest-item:hover .fi-card{background:rgba(0,0,0,.48);border-color:rgba(255,255,255,.3)}
+.forest-item.ok .fi-card{background:rgba(0,220,100,.28);border-color:#00CC66}
+.forest-item.no .fi-card{background:rgba(255,60,60,.28);border-color:#FF4444}
+.forest-item .fi-em{font-size:6rem;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));line-height:1;animation:float var(--fd,2.5s) ease infinite var(--fdel,0s)}
+.forest-item img{object-fit:contain;filter:drop-shadow(0 4px 14px rgba(0,0,0,.55));animation:float var(--fd,2.5s) ease infinite var(--fdel,0s)}
+.fi-lbl{background:rgba(0,0,0,.65);color:#fff;padding:6px 16px;border-radius:99px;font-size:.9rem;font-weight:800;backdrop-filter:blur(4px)}
+.forest-item.ok img{filter:drop-shadow(0 0 28px #00FF88);animation:glow 1s ease infinite}
+.forest-item.no .fi-em,.forest-item.no img{animation:shk .4s ease!important}
+.forest-item.lion-hidden img{opacity:.68;transition:opacity .3s}
+.forest-item.lion-hidden:hover img{opacity:1;filter:drop-shadow(0 0 18px rgba(255,200,0,.7)) drop-shadow(0 4px 14px rgba(0,0,0,.55))}
+.lion-q{font-size:2.2rem;font-weight:900;color:#FFD700;text-shadow:0 0 12px rgba(255,215,0,.8);animation:pulse 1.5s ease infinite}
+
+/* ════════ HOUSE ══════════════════════════ */
+#shouse{background-image:url('https://www.image2url.com/r2/default/images/1776386265731-fcab304e-b537-4228-8b9a-2322fe451616.png')}
+.house-animals{position:absolute;bottom:50px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.house-animals.left-pos{left:6%}
+.house-animals.right-pos{right:6%}
+.house-animals .ab-card img{width:210px;height:210px;animation:float 2.4s ease infinite}
+.house-animals.right-pos .ab-card img{animation-delay:.55s}
+.house-drop-area{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:12}
+.drop-zone{width:180px;height:180px;border:4px dashed rgba(255,255,255,.65);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);transition:all .25s;font-size:3rem}
+.drop-zone.over{background:rgba(0,255,100,.2);border-color:#00FF88;transform:scale(1.06)}
+.drop-zone.done{background:rgba(0,255,100,.22);border-color:#22CC66;border-style:solid}
+.drop-zone img.cat-enter{animation:catIntoDoor 1.4s ease forwards}
+.dz-lbl{font-size:.9rem;font-weight:700;color:rgba(255,255,255,.92)}
+.drop-arrow{font-size:1.8rem;color:rgba(255,255,255,.7);animation:float 1.2s ease infinite;text-align:center}
+
+/* ════════ BOSS ════════════════════════════ */
+#sboss{background:radial-gradient(ellipse at 50% 40%,#2a0050 0%,#0d001a 65%,#050008 100%)}
+#sboss-stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#boss-intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;padding:1.5rem;overflow:hidden}
+/* Fox wrapper for boss intro — centered, not cut off */
+.boss-intro-fox-wrap{display:flex;align-items:center;justify-content:center;margin-bottom:.75rem;animation:foxB 1.1s ease infinite}
+.boss-intro-fox{width:240px;height:240px;object-fit:contain;filter:drop-shadow(0 0 50px rgba(255,100,0,.7))}
+.boss-intro-title{font-size:2.6rem;font-weight:900;color:#fff;text-shadow:0 3px 20px rgba(0,0,0,.5);text-align:center;line-height:1.15;margin-bottom:.5rem}
+.boss-intro-sub{font-size:.98rem;font-weight:600;color:rgba(255,255,255,.85);text-align:center;max-width:580px;line-height:1.5;background:rgba(255,82,82,.2);padding:14px 28px;border-radius:18px;border:1px solid rgba(255,100,100,.3);margin-bottom:1.25rem}
+#boss-game{position:absolute;inset:0;display:none;z-index:20}
+.boss-fox-small{position:absolute;top:38%;left:5%;transform:translateY(-50%);width:135px;height:135px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(255,80,0,.6));animation:foxB 1.1s ease infinite;z-index:10}
+.boss-left{position:absolute;left:4%;top:50%;transform:translateY(-50%);width:44%;display:flex;flex-direction:column;gap:16px;padding-left:165px;z-index:10}
+.sbox{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.09);backdrop-filter:blur(8px);border-radius:22px;border:2.5px solid rgba(255,255,255,.16);padding:18px 22px;transition:all .3s}
+.sbox.matched{border-color:#22CC66;background:rgba(0,255,100,.12)}
+.sbox.wrong-shake{animation:shk .4s ease}
+.sbox-playbtn{background:rgba(255,184,48,.9);color:#5A3200;border:none;border-radius:99px;padding:14px 22px;font-family:'Baloo 2',cursive;font-size:1rem;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 #9A6600;flex-shrink:0;min-height:50px;touch-action:manipulation}
+.sbox-playbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #9A6600}
+.sbox-lbl{font-size:1.15rem;font-weight:900;color:#fff;min-width:75px}
+.sbox-drop{width:100px;height:92px;border:3px dashed rgba(255,255,255,.45);border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);transition:all .25s;flex-shrink:0;font-size:.8rem;color:rgba(255,255,255,.55);font-weight:700;text-align:center;padding:4px}
+.sbox-drop.drag-over{border-color:#FFD700;background:rgba(255,215,0,.15);transform:scale(1.07)}
+.sbox-confirm{width:88px;height:88px;border-radius:14px;overflow:hidden;display:none;flex-shrink:0;border:2.5px solid #22CC66}
+.sbox-confirm img{width:100%;height:100%;object-fit:contain}
+.boss-right{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:26%;display:flex;flex-direction:column;gap:22px;align-items:center;z-index:10}
+.boss-drag-animal{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:grab;transition:transform .2s;user-select:none;padding:14px;background:rgba(0,0,0,.3);backdrop-filter:blur(6px);border-radius:22px;border:2px solid rgba(255,255,255,.14);touch-action:none}
+.boss-drag-animal:hover{transform:translateY(-10px) scale(1.07);background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.28)}
+.boss-drag-animal:active{cursor:grabbing;transform:scale(.92)}
+.boss-drag-animal img{width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6));transition:opacity .3s,filter .3s}
+.boss-drag-animal .ab-nm{background:rgba(0,0,0,.65);color:#fff;padding:7px 20px;border-radius:99px;font-size:.95rem;font-weight:800}
+.boss-drag-animal.matched-out{opacity:0;pointer-events:none;transition:opacity .5s}
+.boss-drag-animal.selected img{filter:drop-shadow(0 0 20px #FFD700) drop-shadow(0 6px 18px rgba(0,0,0,.5));animation:pulse 1s ease infinite}
+.boss-topbar{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:25;background:rgba(0,0,0,.58);backdrop-filter:blur(12px);border-radius:99px;padding:14px 30px;border:1px solid rgba(255,255,255,.15)}
+.boss-rd{color:rgba(255,255,255,.75);font-size:1rem;font-weight:700}
+.boss-score{background:rgba(255,255,255,.12);color:#FFD700;border-radius:99px;padding:8px 20px;font-size:.95rem;font-weight:800;border:1.5px solid rgba(255,215,0,.3)}
+.boss-prog-wrap{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:min(500px,90vw);z-index:20}
+.boss-prog-tr{height:14px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}
+.boss-prog-fi{height:100%;background:linear-gradient(90deg,#FF5252,#FFD700);border-radius:99px;transition:width .5s}
+
+/* ════════ HABITAT POPUP ════════════════ */
+#habitat-popup{position:fixed;bottom:0;left:0;right:0;height:42vh;background-size:cover;background-position:center;z-index:200;display:none;align-items:center;justify-content:center;border-top:4px solid rgba(255,255,255,.3);overflow:hidden}
+#habitat-popup.show{display:flex;animation:habitatUp .5s ease}
+.hab-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.5) 0%,rgba(0,0,0,.1) 60%)}
+.hab-animal{position:relative;z-index:5;object-fit:contain;animation:animalWalkIn .6s ease,float 2s ease infinite .6s;filter:drop-shadow(0 0 30px rgba(255,255,255,.4)) drop-shadow(0 6px 20px rgba(0,0,0,.5))}
+.hab-text{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,200,100,.85);color:#fff;border-radius:99px;padding:10px 30px;font-size:1.1rem;font-weight:800;white-space:nowrap;z-index:5;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.hab-close-hint{position:absolute;top:14px;right:18px;background:rgba(0,0,0,.4);color:rgba(255,255,255,.7);border-radius:99px;padding:5px 14px;font-size:.75rem;font-weight:700;z-index:5}
+
+/* ════════ ENDING ════════════════════════ */
+#send{background:linear-gradient(175deg,#FFD700 0%,#FF8C00 22%,#87CEEB 52%,#5DBB5D 100%)}
+.end-content{position:absolute;top:0;left:0;right:0;bottom:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:10}
+.end-title{font-size:3.4rem;font-weight:900;color:#fff;text-shadow:0 4px 22px rgba(0,0,0,.22),0 2px 0 rgba(0,0,0,.1);line-height:1.1;text-align:center;margin-bottom:2px}
+.end-sub{font-size:1.05rem;font-weight:700;color:rgba(255,255,255,.95);margin-bottom:2px}
+.end-stars{font-size:2.8rem;letter-spacing:8px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.18));line-height:1}
+/* end-msg: no box — image or text floats cleanly */
+.end-msg{color:#fff;font-size:1.1rem;font-weight:800;text-align:center;line-height:1.4;text-shadow:0 2px 10px rgba(0,0,0,.3);padding:0;background:none}
+.end-msg img.darwish-img{width:220px;height:220px;object-fit:contain;display:block;margin:0 auto 8px;animation:float 2.5s ease infinite;filter:drop-shadow(0 4px 18px rgba(0,0,0,.3))}
+.end-msg .end-champ-txt{display:block;font-size:1.2rem;font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.end-hint{font-size:.8rem;font-weight:600;color:rgba(255,255,255,.78);background:rgba(0,0,0,.12);padding:6px 16px;border-radius:99px}
+.end-animals{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);display:flex;gap:40px;align-items:flex-end;z-index:10}
+.end-animals .ab img{width:140px;height:140px;animation:float 2.2s ease infinite}
+.end-animals .ab:nth-child(2) img{animation-delay:.45s}
+.end-animals .ab:nth-child(3) img{animation-delay:.9s}
+#end-restart{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:10}
+.conf-piece{position:absolute;pointer-events:none;animation:confFall var(--d) linear infinite;z-index:5}
+/* Touch drag ghost */
+#drag-ghost{position:fixed;pointer-events:none;z-index:9999;opacity:.88;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:4px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
+#drag-ghost img{width:110px;height:110px;object-fit:contain}
+#drag-ghost .dg-lbl{background:rgba(0,0,0,.7);color:#fff;padding:5px 14px;border-radius:99px;font-size:.85rem;font-weight:800;font-family:'Baloo 2',cursive}
+
+/* ════════ TABLET RESPONSIVE ════════════ */
+@media (max-width:900px){
+  .cover-title{font-size:3rem}
+  .cover-animals-row{gap:18px}
+  .cover-animals-row .ab img{width:120px;height:120px}
+  .cover-animals-row .ab img[alt="Cow"]{width:135px;height:135px}
+  .topbar{top:16px;padding:12px 22px}
+  .topbar-loc{font-size:1.1rem}
+  .instr-badge{top:110px;font-size:.95rem;padding:10px 22px}
+  .map-row{gap:14px}
+  .mb.active{width:260px;height:250px}
+  .mb.done{width:210px;height:200px}
+  .mb.locked{width:175px;height:167px}
+  .map-prog-wrap{width:90vw}
+  .farm-animals{gap:40px;bottom:40px}
+  .farm-animals .ab-card img{width:175px;height:175px}
+  .forest-item .fi-em{font-size:4.5rem}
+  .forest-item img{width:110px!important;height:110px!important}
+  .house-animals .ab-card img{width:160px;height:160px}
+  .drop-zone{width:150px;height:150px}
+  .boss-drag-animal img{width:115px;height:115px}
+  .boss-left{padding-left:130px}
+  .boss-fox-small{width:110px;height:110px}
+  .sbox-drop{width:80px;height:72px}
+  .sbox-confirm{width:72px;height:72px}
+  .end-title{font-size:2.6rem}
+  .end-animals .ab img{width:115px;height:115px}
+  .bigbtn{padding:16px 36px;font-size:1.1rem}
+}
+@media (max-width:768px){
+  .cover-title{font-size:2.4rem}
+  .cover-sub{font-size:.9rem}
+  .map-row{gap:10px}
+  .mb.active{width:210px;height:200px}
+  .mb.done{width:170px;height:162px}
+  .mb.locked{width:145px;height:138px}
+  .farm-animals .ab-card img{width:150px;height:150px}
+  .farm-animals{gap:30px}
+  .intro-title{font-size:3rem}
+  .si-animals .ab img{width:140px;height:140px}
+  .sc-headline{font-size:2.4rem}
+  .sc-sad-row .ab img{width:115px;height:115px}
+  .sc-fox-wrap img{width:240px;height:240px}
+}
+</style>
+</head>
+<body>
+<div id="game">
+
+<!-- ═══ COVER ═══════════════════════════════════ -->
+<div id="scover" class="scr on">
+  <div class="leaf-deco" style="left:4%;top:58%;--d:4s;--del:0s">🍃</div>
+  <div class="leaf-deco" style="left:88%;top:50%;--d:5s;--del:1s">🌿</div>
+  <div class="leaf-deco" style="left:13%;top:34%;--d:6s;--del:2s">🌸</div>
+  <div class="leaf-deco" style="right:8%;top:25%;--d:4.5s;--del:.5s">🌼</div>
+  <div class="leaf-deco" style="left:50%;top:12%;--d:5.5s;--del:1.5s">⭐</div>
+  <div class="cover-wrap">
+    <div class="cover-badge">🎮 LANGUAGE GAME • YEAR 2</div>
+    <div class="cover-title">Let's Save the<br>Animal Sounds!</div>
+    <div class="cover-sub">The fox has stolen the sounds of the animals. Can you help rescue them?</div>
+    <div class="cover-animals-row" id="cover-animals"></div>
+    <button class="bigbtn green" onclick="sfxClick();startBgm();goPlayerScreen()" style="font-size:1.25rem;padding:16px 52px">▶ Let's Go!</button>
+  </div>
+</div>
+
+<!-- BGM TOGGLE (always visible) -->
+<button id="bgm-toggle" onclick="toggleBgm()" title="Toggle background music">🔊</button>
+
+<!-- ═══ PLAYER SCREEN ═══════════════════════════ -->
+<div id="splayer" class="scr">
+  <div class="player-wrap" id="player-inner">
+    <div class="player-question">Is this you, <span id="player-name-display">Student</span>? 👋</div>
+    <div class="player-video-frame">
+      <video id="player-vid" src="https://www.image2url.com/r2/default/videos/1776531335547-61ff2e1c-68c0-476c-8a4d-95e330fd3ab7.mp4"
+        autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video>
+    </div>
+    <div class="player-btn-row">
+      <button class="player-btn yes" onclick="sfxClick();goIntro()">✅ Yes, that's me!</button>
+      <button class="player-btn no" onclick="sfxClick();showNameEntry()">❌ No, I'm someone else</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ INTRO ══════════════════════════════════ -->
+<div id="si" class="scr">
+  <div class="leaf-deco" style="left:5%;top:60%;--d:4s;--del:0s">🍃</div>
+  <div class="leaf-deco" style="left:90%;top:52%;--d:5s;--del:1s">🌿</div>
+  <div class="leaf-deco" style="left:14%;top:36%;--d:6s;--del:2s">🌸</div>
+  <div class="leaf-deco" style="right:9%;top:27%;--d:4.5s;--del:.5s">🌼</div>
+  <div class="leaf-deco" style="left:51%;top:13%;--d:5.5s;--del:1.5s">⭐</div>
+  <div class="si-content">
+    <div class="intro-badge">🎮 LANGUAGE GAME • YEAR 2</div>
+    <div class="intro-title">Listen to the<br>Animal Sounds! 🎵</div>
+    <div class="intro-sub">Tap each animal below — hear how they sound!</div>
+    <div class="intro-instr"><span>👆</span> Tap each animal to hear its sound</div>
+  </div>
+  <div class="si-animals" id="intro-ag"></div>
+  <div id="intro-hint">Tap all 3 animals to continue!</div>
+  <button class="bigbtn green" id="intro-next" onclick="sfxClick();goConflict()">Next ▶</button>
+</div>
+
+
+
+
+
+<!-- ═══ CONFLICT ═══════════════════════════════ -->
+<div id="sc" class="scr">
+  <div id="sc-embers"></div>
+  <div class="sc-fox-wrap">
+    <div class="fox-inner">
+      <img src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="Fox">
+    </div>
+    <div class="speech-bub">Hahaha! All their sounds belong to me now!</div>
+  </div>
+  <div class="sc-right">
+    <div class="sc-headline">😱 Oh No!</div>
+    <div class="sc-sad-row" id="sad-ag"></div>
+    <div class="sc-help">The animals can't make any sounds...<br>They need your help 😢</div>
+  </div>
+  <div id="sc-cta"><button class="bigbtn red" onclick="sfxClick();goMap()">🗺️ Help Them!</button></div>
+</div>
+
+
+<!-- ═══ MAP ══════════════════════════════════════ -->
+<div id="sm" class="scr">
+  <div id="sm-stars"></div>
+  <div class="sm-hdr"><h2>🗺️ Choose a Location</h2><p>Rescue each animal's sound — complete them one by one</p></div>
+  <div class="map-row">
+    <div class="mb active" id="mfarm" onclick="sfxClick();tryGoLoc('farm')">
+      <div class="mb-fox-badge">🦊 Fox is here! Chase it!</div>
+      <div class="mb-inner">
+        <div class="mb-bg" style="background-image:url('https://www.image2url.com/r2/default/images/1776342702969-b37fd948-f7aa-4e77-9a3f-2f357d478475.avif')"></div>
+        <div class="mb-ov"></div><div class="mb-done-badge">✅ Done!</div>
+        <img class="mb-animal" src="https://www.image2url.com/r2/default/images/1776338736499-e62554e0-f77a-4023-af47-f354c109de14.png" alt="Cow">
+        <div class="mb-bot"><div class="mb-lbl">🌾 Farm</div></div>
+      </div>
+    </div>
+    <div class="mb locked" id="mforest" onclick="sfxClick();tryGoLoc('forest')">
+      <div class="mb-fox-badge">🦊 Fox is here! Chase it!</div>
+      <div class="mb-inner">
+        <div class="mb-bg" style="background-image:url('https://www.image2url.com/r2/default/images/1776388767113-4097193d-16e9-4e74-b6c3-f3bc55ca5f44.png')"></div>
+        <div class="mb-ov"></div><div class="mb-done-badge">✅ Done!</div><div class="mb-lock">🔒</div>
+        <img class="mb-animal" src="https://www.image2url.com/r2/default/images/1776342156907-3c6f4ec2-d527-4b0b-aa3d-5a206de51bb6.png" alt="Lion">
+        <div class="mb-bot"><div class="mb-lbl">🌳 Forest</div></div>
+      </div>
+    </div>
+    <div class="mb locked" id="mhouse" onclick="sfxClick();tryGoLoc('house')">
+      <div class="mb-fox-badge">🦊 Fox is here! Chase it!</div>
+      <div class="mb-inner">
+        <div class="mb-bg" style="background-image:url('https://www.image2url.com/r2/default/images/1776386265731-fcab304e-b537-4228-8b9a-2322fe451616.png')"></div>
+        <div class="mb-ov"></div><div class="mb-done-badge">✅ Done!</div><div class="mb-lock">🔒</div>
+        <img class="mb-animal" src="https://www.image2url.com/r2/default/images/1776340759216-996a8956-e25b-4db6-b3f1-e9a94e71c7e8.png" alt="Cat">
+        <div class="mb-bot"><div class="mb-lbl">🏠 House</div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Fox runner on map -->
+  <img id="map-fox-runner" src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="">
+  <div class="map-prog-wrap">
+    <div class="map-prog-lbl" id="map-lbl">Start at the Farm 🌾</div>
+    <div class="map-prog-tr"><div class="map-prog-fi" id="map-prog" style="width:0%"></div></div>
+  </div>
+  <button class="bigbtn amber" id="boss-btn" onclick="sfxClick();goLoc('boss')">⚔️ Fight the Fox!</button>
+</div>
+
+
+<!-- ═══ FARM ══════════════════════════════════════ -->
+<div id="sfarm" class="scr">
+  <div class="topbar"><span class="topbar-loc">🌾 Farm</span>
+    <button class="sndbtn" id="fp" onclick="playLvl('farm')"><span class="si">🔊</span>LISTEN</button>
+  </div>
+  <div class="instr-badge"><span>👂</span> Listen first &nbsp;<span>👆</span> Then pick the right animal!</div>
+  <div class="farm-sun"></div>
+  <div class="farm-bird" style="--d:8s;--del:0s;--t:8%">🐦</div>
+  <div class="farm-bird" style="--d:12s;--del:4s;--t:14%">🐦</div>
+  <div class="farm-animals" id="farm-animals"></div>
+  <!-- Mini fox watching -->
+  <div class="mini-fox-wrap" id="farm-fox-wrap">
+    <div class="mini-fox-bubble" id="farm-fox-bubble">I'm watching you... 👀</div>
+    <img class="mini-fox-img" id="farm-fox-img" src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="">
+  </div>
+  <div class="fb-toast" id="farm-fb"></div>
+</div>
+
+
+<!-- ═══ FOREST ═════════════════════════════════ -->
+<div id="sforest" class="scr">
+  <div class="topbar"><span class="topbar-loc">🌳 Forest</span>
+    <button class="sndbtn" id="fop" onclick="playLvl('forest')"><span class="si">🔊</span>LISTEN</button>
+  </div>
+  <div class="instr-badge"><span>👂</span> Listen to the sound &nbsp;<span>👀</span> Find that animal in the forest!</div>
+  <div class="light-ray" style="height:70%;left:18%;top:0;width:4px;transform:rotate(5deg);--d:4s;--del:0s"></div>
+  <div class="light-ray" style="height:60%;left:38%;top:0;width:3px;transform:rotate(-3deg);--d:5s;--del:1s"></div>
+  <div class="light-ray" style="height:65%;left:62%;top:0;width:4px;transform:rotate(4deg);--d:4.5s;--del:.5s"></div>
+  <div class="light-ray" style="height:55%;left:80%;top:0;width:3px;transform:rotate(-5deg);--d:6s;--del:2s"></div>
+  <div class="forest-leaf" style="left:12%;top:20%;--d:4s;--del:0s">🍂</div>
+  <div class="forest-leaf" style="left:75%;top:16%;--d:5s;--del:1.2s">🍃</div>
+  <div class="forest-leaf" style="left:45%;top:22%;--d:4.5s;--del:.5s">🍂</div>
+  <div class="forest-leaf" style="left:88%;top:35%;--d:6s;--del:2s">🌿</div>
+  <div class="forest-leaf" style="left:28%;top:28%;--d:3.8s;--del:1.5s">🍃</div>
+  <div id="forest-scene"></div>
+  <!-- Mini fox -->
+  <div class="mini-fox-wrap" id="forest-fox-wrap">
+    <div class="mini-fox-bubble" id="forest-fox-bubble">I'm watching you... 👀</div>
+    <img class="mini-fox-img" id="forest-fox-img" src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="">
+  </div>
+  <div class="fb-toast" id="forest-fb"></div>
+</div>
+
+
+<!-- ═══ HOUSE ════════════════════════════════════ -->
+<div id="shouse" class="scr">
+  <div class="topbar"><span class="topbar-loc">🏠 House</span>
+    <button class="sndbtn" id="hp" onclick="playLvl('house')"><span class="si">🔊</span>LISTEN</button>
+  </div>
+  <div class="instr-badge"><span>👂</span> Listen &nbsp;<span>👆</span> Drag the right animal to the door!</div>
+  <div class="house-animals left-pos" id="house-cow-wrap">
+    <button class="ab-card" id="house-cow-btn" onclick="houseAns('lion')" draggable="true" ondragstart="hDragStart('lion',event)">
+      <img src="https://www.image2url.com/r2/default/images/1776342156907-3c6f4ec2-d527-4b0b-aa3d-5a206de51bb6.png" alt="Lion">
+      <div class="ab-nm">Lion</div>
+    </button>
+  </div>
+  <div class="house-animals right-pos" id="house-cat-wrap">
+    <button class="ab-card" id="house-cat-btn" onclick="houseAns('cat')" draggable="true" ondragstart="hDragStart('cat',event)">
+      <img src="https://www.image2url.com/r2/default/images/1776340759216-996a8956-e25b-4db6-b3f1-e9a94e71c7e8.png" alt="Cat">
+      <div class="ab-nm">Cat</div>
+    </button>
+  </div>
+  <div class="house-drop-area">
+    <div class="drop-arrow">↑</div>
+    <div class="drop-zone" id="house-drop"
+      ondrop="onHouseDrop(event)" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')">
+      🏠<div class="dz-lbl">Drop here</div>
+    </div>
+  </div>
+  <!-- Mini fox -->
+  <div class="mini-fox-wrap" id="house-fox-wrap">
+    <div class="mini-fox-bubble" id="house-fox-bubble">I'm watching you... 👀</div>
+    <img class="mini-fox-img" id="house-fox-img" src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="">
+  </div>
+  <div class="fb-toast" id="house-fb"></div>
+</div>
+
+
+<!-- ═══ BOSS ═══════════════════════════════════════ -->
+<div id="sboss" class="scr">
+  <div id="sboss-stars"></div>
+  <div id="boss-intro">
+    <div class="boss-intro-fox-wrap">
+      <img class="boss-intro-fox" src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="Fox">
+    </div>
+    <div class="boss-intro-title">Oh man, you found me! 😤</div>
+    <div class="boss-intro-sub">If you can drag the right animals to the right sounds,<br>I will give the sounds back to the animals! 🎯</div>
+    <button class="bigbtn red" onclick="sfxClick();startBossGame()" style="font-size:1.2rem;padding:16px 46px">⚔️ Accept the Challenge!</button>
+  </div>
+  <div id="boss-game">
+    <div class="boss-topbar">
+      <span class="boss-rd" id="boss-rd">Match all the sounds!</span>
+      <div class="boss-score" id="boss-score">⭐ 0 / 3</div>
+    </div>
+    <img class="boss-fox-small" src="https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png" alt="">
+    <div class="boss-left">
+      <div class="sbox" id="sbox-lion" ondragover="event.preventDefault();this.querySelector('.sbox-drop').classList.add('drag-over')" ondragleave="this.querySelector('.sbox-drop').classList.remove('drag-over')" ondrop="handleBossDrop('lion',event)">
+        <button class="sbox-playbtn" onclick="playAudio('lion')">🔊 Roar</button>
+        <div class="sbox-lbl">Lion</div>
+        <div class="sbox-drop" id="sdrop-lion">Drop here</div>
+        <div class="sbox-confirm" id="sconf-lion"><img src="https://www.image2url.com/r2/default/images/1776342156907-3c6f4ec2-d527-4b0b-aa3d-5a206de51bb6.png"></div>
+      </div>
+      <div class="sbox" id="sbox-cow" ondragover="event.preventDefault();this.querySelector('.sbox-drop').classList.add('drag-over')" ondragleave="this.querySelector('.sbox-drop').classList.remove('drag-over')" ondrop="handleBossDrop('cow',event)">
+        <button class="sbox-playbtn" onclick="playAudio('cow')">🔊 Moo</button>
+        <div class="sbox-lbl">Cow</div>
+        <div class="sbox-drop" id="sdrop-cow">Drop here</div>
+        <div class="sbox-confirm" id="sconf-cow"><img src="https://www.image2url.com/r2/default/images/1776338736499-e62554e0-f77a-4023-af47-f354c109de14.png"></div>
+      </div>
+      <div class="sbox" id="sbox-cat" ondragover="event.preventDefault();this.querySelector('.sbox-drop').classList.add('drag-over')" ondragleave="this.querySelector('.sbox-drop').classList.remove('drag-over')" ondrop="handleBossDrop('cat',event)">
+        <button class="sbox-playbtn" onclick="playAudio('cat')">🔊 Meow</button>
+        <div class="sbox-lbl">Cat</div>
+        <div class="sbox-drop" id="sdrop-cat">Drop here</div>
+        <div class="sbox-confirm" id="sconf-cat"><img src="https://www.image2url.com/r2/default/images/1776340759216-996a8956-e25b-4db6-b3f1-e9a94e71c7e8.png"></div>
+      </div>
+    </div>
+    <div class="boss-right" id="boss-right-col"></div>
+    <div class="boss-prog-wrap">
+      <div class="boss-prog-tr"><div class="boss-prog-fi" id="boss-prog" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="fb-toast" id="boss-fb"></div>
+</div>
+
+
+<!-- ═══ ENDING ══════════════════════════════════════ -->
+<div id="send" class="scr">
+  <div class="end-content">
+    <div class="end-title">🎉 Amazing!<br>Sounds Saved!</div>
+    <div class="end-sub">All animals are happy again!</div>
+    <div class="end-stars" id="end-stars"></div>
+    <div class="end-msg" id="end-msg"></div>
+    <div class="end-hint">👆 Tap each animal to hear their sound</div>
+  </div>
+  <div class="end-animals" id="end-ag"></div>
+  <div id="end-restart"><button class="bigbtn green" onclick="sfxClick();restartGame()">🔄 Play Again!</button></div>
+</div>
+
+
+<!-- ═══ HABITAT POPUP ═══════════════════════════════ -->
+<div id="habitat-popup">
+  <div class="hab-overlay"></div>
+  <img id="popup-animal" class="hab-animal" src="" alt="">
+  <div class="hab-text" id="hab-text">✅ Back to its habitat!</div>
+  <div class="hab-close-hint">Auto-closes in 3s...</div>
+</div>
+<!-- TOUCH DRAG GHOST -->
+<div id="drag-ghost" style="position:fixed;pointer-events:none;z-index:9999;opacity:.88;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:4px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))">
+  <img id="drag-ghost-img" src="" alt="" style="width:110px;height:110px;object-fit:contain">
+  <div id="drag-ghost-lbl" style="background:rgba(0,0,0,.7);color:#fff;padding:3px 12px;border-radius:99px;font-size:.78rem;font-weight:800;font-family:'Baloo 2',cursive;white-space:nowrap"></div>
+</div>
+</div>
+
+<script>
+/* ═══ ASSETS ════════════════════════════════════════ */
+const IMGS={
+  cow:'https://www.image2url.com/r2/default/images/1776338736499-e62554e0-f77a-4023-af47-f354c109de14.png',
+  cat:'https://www.image2url.com/r2/default/images/1776340759216-996a8956-e25b-4db6-b3f1-e9a94e71c7e8.png',
+  lion:'https://www.image2url.com/r2/default/images/1776342156907-3c6f4ec2-d527-4b0b-aa3d-5a206de51bb6.png',
+  fox:'https://www.image2url.com/r2/default/images/1776386627650-5f82817d-daa1-4c26-91c4-bd2956ece1cc.png'
+};
+const SND_URLS={
+  cow:'https://www.image2url.com/r2/default/audio/1776568642086-5dcfd85a-16a8-47ad-ab76-89ebd0c49958.mp3',
+  cat:'https://www.image2url.com/r2/default/audio/1776409371025-df0c852f-5648-4643-b02f-ac3f291f31b3.mp3',
+  lion:'https://www.image2url.com/r2/default/audio/1776393486949-d140699d-4624-4528-a29e-dc2d520548a7.mp3',
+  fox:'https://www.image2url.com/r2/default/audio/1776387142831-49dba63a-f3b5-4d9f-b758-36bc7e6547ed.mp3',
+  foxrun:'https://www.image2url.com/r2/default/audio/1776690036911-6ae44eb5-8c06-4434-92dd-2b9519415dc3.mp3'
+};
+const A={cow:{n:'Cow',say:'Moo'},cat:{n:'Cat',say:'Meow'},lion:{n:'Lion',say:'Roar'}};
+const DISTRACT=[
+  {e:'🐄',n:'Cow',img:'https://www.image2url.com/r2/default/images/1776338736499-e62554e0-f77a-4023-af47-f354c109de14.png'}
+];
+const FOREST_POS=[
+  {left:'22%',top:'38%'},
+  {left:'58%',top:'36%'}
+];
+const HAB_BG={lion:SND_URLS.lion.replace('/audio/','/images/').replace('.mp3',''),
+  cow:'https://www.image2url.com/r2/default/images/1776342702969-b37fd948-f7aa-4e77-9a3f-2f357d478475.avif',
+  cat:'https://www.image2url.com/r2/default/images/1776386265731-fcab304e-b537-4228-8b9a-2322fe451616.png'
+};
+const HAB_BG2={
+  lion:'https://www.image2url.com/r2/default/images/1776388767113-4097193d-16e9-4e74-b6c3-f3bc55ca5f44.png',
+  cow:'https://www.image2url.com/r2/default/images/1776342702969-b37fd948-f7aa-4e77-9a3f-2f357d478475.avif',
+  cat:'https://www.image2url.com/r2/default/images/1776386265731-fcab304e-b537-4228-8b9a-2322fe451616.png'
+};
+const HAB_MSG={lion:'🦁 Lion is back in the forest!',cow:'🐄 Cow is back on the farm!',cat:'🐱 Cat is back home!'};
+
+/* ═══ AUDIO ENGINE ══════════════════════════════════ */
+let sfxCtx=null;
+function getSfxCtx(){
+  if(!sfxCtx)sfxCtx=new(window.AudioContext||window.webkitAudioContext)();
+  return sfxCtx;
+}
+function sfxCorrect(){
+  try{const c=getSfxCtx();[523,659,784,1047].forEach((f,i)=>{
+    const o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);o.frequency.value=f;o.type='sine';
+    const t=c.currentTime+i*.1;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.03);
+    g.gain.exponentialRampToValueAtTime(.001,t+.28);o.start(t);o.stop(t+.28);
+  });}catch(e){}
+}
+function sfxWrong(){
+  try{const c=getSfxCtx(),o=c.createOscillator(),g=c.createGain();
+    o.type='sawtooth';o.connect(g);g.connect(c.destination);
+    o.frequency.setValueAtTime(260,c.currentTime);o.frequency.linearRampToValueAtTime(90,c.currentTime+.4);
+    g.gain.setValueAtTime(.28,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);
+    o.start();o.stop(c.currentTime+.45);
+  }catch(e){}
+}
+function sfxClick(){
+  try{const c=getSfxCtx(),o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);o.frequency.value=900;
+    g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.07);
+    o.start();o.stop(c.currentTime+.07);
+  }catch(e){}
+}
+
+/* ── ANIMAL AUDIO (pure HTML Audio, no Web Audio routing) ── */
+const AU={};
+Object.entries(SND_URLS).forEach(([k,url])=>{
+  const a=new Audio(url);
+  a.preload='auto';
+  a.volume=1.0;
+  AU[k]=a;
+});
+let curAU=null;
+
+/* ── LION BOOST via Web Audio fetch+decode ── */
+let lionBuf=null;
+let lionSrc=null;
+async function fetchLionBuf(){
+  if(lionBuf)return lionBuf;
+  try{
+    const r=await fetch(SND_URLS.lion);
+    const ab=await r.arrayBuffer();
+    lionBuf=await getSfxCtx().decodeAudioData(ab);
+  }catch(e){console.warn('lion fetch failed',e);}
+  return lionBuf;
+}
+function playLionBoosted(loop,cb){
+  if(lionSrc){try{lionSrc.stop();}catch(e){}lionSrc=null;}
+  const ctx=getSfxCtx();
+  fetchLionBuf().then(buf=>{
+    if(!buf){
+      const fa=AU.lion;fa.currentTime=0;
+      fa.play().catch(()=>{if(!loop&&cb)cb();});
+      if(!loop){fa.onended=()=>{fa.onended=null;restoreBgm();if(cb)cb();};}
+      return;
+    }
+    const src=ctx.createBufferSource();
+    const gain=ctx.createGain();
+    gain.gain.value=4.2;
+    src.buffer=buf;src.loop=loop;
+    src.connect(gain);gain.connect(ctx.destination);
+    lionSrc=src;
+    if(cb&&!loop)src.onended=()=>{lionSrc=null;restoreBgm();if(cb)cb();};
+    src.start();
+  });
+}
+function stopLionSrc(){
+  if(lionSrc){try{lionSrc.stop();}catch(e){}lionSrc=null;}
+}
+
+/* ── BACKGROUND MUSIC ── */
+const BGM=new Audio('https://www.image2url.com/r2/default/audio/1776486095197-8eece67b-4c7e-4cde-82ff-db3269998750.mp3');
+BGM.loop=true;BGM.volume=0.18;
+let bgmStarted=false,bgmOn=true;
+
+function startBgm(){
+  if(bgmStarted)return;
+  bgmStarted=true;
+  BGM.volume=0.18;
+  BGM.play().catch(()=>{bgmStarted=false;});
+}
+function restoreBgm(){
+  if(!bgmOn)return;
+  BGM.volume=0.18;
+  if(bgmStarted&&BGM.paused)BGM.play().catch(()=>{});
+}
+function toggleBgm(){
+  bgmOn=!bgmOn;
+  const btn=document.getElementById('bgm-toggle');
+  if(bgmOn){restoreBgm();btn.textContent='🔊';btn.style.color='#fff';}
+  else{BGM.pause();btn.textContent='🔇';btn.style.color='rgba(255,255,255,.4)';}
+}
+
+function playAudio(key,cb,loop=false){
+  /* Stop previous animal audio */
+  if(curAU){curAU.loop=false;curAU.pause();curAU.currentTime=0;curAU.onended=null;curAU=null;}
+  stopLionSrc();
+  try{if(sfxCtx&&sfxCtx.state==='suspended')sfxCtx.resume();}catch(e){}
+
+  if(key==='fox'){
+    /* Fox audio: mute BGM while playing, restore when done */
+    BGM.volume=0;
+    const a=AU.fox;
+    if(!a){restoreBgm();if(cb)cb();return;}
+    curAU=a;a.loop=loop;a.currentTime=0;a.volume=1.0;
+    a.play().catch(e=>console.warn('fox',e));
+    if(!loop){
+      a.onended=()=>{a.onended=null;curAU=null;restoreBgm();if(cb)cb();};
+    }
+    return;
+  }
+
+  /* All other audio — BGM stays at full, just play the sound */
+  if(key==='lion'){
+    BGM.volume=0.08;
+    if(!loop)playLionBoosted(false,()=>{restoreBgm();if(cb)cb();});
+    else playLionBoosted(true,null);
+    return;
+  }
+
+  const a=AU[key];
+  if(!a){if(cb)cb();return;}
+  curAU=a;a.loop=loop;a.currentTime=0;a.volume=1.0;
+  /* Duck BGM while animal sound plays, restore when done */
+  BGM.volume=0.08;
+  a.play().catch(e=>console.warn('audio',key,e));
+  if(!loop){
+    a.onended=()=>{a.onended=null;curAU=null;restoreBgm();if(cb)cb();};
+  }
+}
+
+function stopAudio(){
+  if(curAU){curAU.loop=false;curAU.pause();curAU.currentTime=0;curAU.onended=null;curAU=null;}
+  stopLionSrc();
+  restoreBgm();
+}
+/* ═══ STATE ══════════════════════════════════════════ */
+let G={};
+function resetState(){G={tapped:new Set(),done:new Set(),answered:false,bMatched:{},bSelected:null,foxLoc:'farm'};}
+resetState();
+
+/* ═══ UTILS ══════════════════════════════════════════ */
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
+function clearFb(id){const e=document.getElementById(id);if(e)e.className='fb-toast';}
+function setFb(id,ok,txt){const e=document.getElementById(id);if(!e)return;e.textContent=txt;e.className='fb-toast '+(ok?'ok':'no');}
+function animEl(el,cls,ms=650){if(!el)return;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function makeAB(key,opts={}){
+  const b=document.createElement('button');
+  b.className='ab'+(opts.cls?' '+opts.cls:'');
+  if(opts.bobDelay!==undefined)b.style.setProperty('--delay',opts.bobDelay+'s');
+  const img=document.createElement('img');img.src=IMGS[key];img.alt=A[key].n;
+  if(opts.sz){img.style.width=opts.sz;img.style.height=opts.sz;}
+  const nm=document.createElement('div');nm.className='ab-nm';
+  nm.innerHTML=`${A[key].n} <span style="color:#FFD700;font-size:.85em">"${A[key].say}"</span>`;
+  b.appendChild(img);b.appendChild(nm);
+  if(opts.click)b.onclick=opts.click;
+  if(opts.disabled)b.disabled=true;
+  return b;
+}
+function makeABCard(key,opts={}){
+  const b=document.createElement('button');
+  b.className='ab-card'+(opts.cls?' '+opts.cls:'');
+  if(opts.bobDelay!==undefined)b.style.setProperty('--delay',opts.bobDelay+'s');
+  const img=document.createElement('img');img.src=IMGS[key];img.alt=A[key].n;
+  if(opts.sz){img.style.width=opts.sz;img.style.height=opts.sz;}
+  const nm=document.createElement('div');nm.className='ab-nm';
+  nm.innerHTML=`${A[key].n} <span style="color:#FFD700;font-size:.85em">"${A[key].say}"</span>`;
+  b.appendChild(img);b.appendChild(nm);
+  if(opts.click)b.onclick=opts.click;
+  if(opts.disabled)b.disabled=true;
+  return b;
+}
+
+/* ═══ COVER ═══════════════════════════════════════════ */
+function buildCover(){
+  const row=document.getElementById('cover-animals');
+  row.innerHTML='';
+  ['cow','cat','lion'].forEach((k,i)=>{
+    const b=makeAB(k,{bobDelay:i*.45});
+    b.classList.add('bob','cover-anim-'+i);
+    b.style.cursor='default';b.style.pointerEvents='none';
+    row.appendChild(b);
+  });
+}
+
+/* ═══ PLAYER SCREEN ═══════════════════════════════════ */
+let playerName='Darwish';
+
+function goPlayerScreen(){
+  show('splayer');
+  /* Restart video */
+  const vid=document.getElementById('player-vid');
+  if(vid){vid.currentTime=0;vid.play().catch(()=>{});}
+  /* Show yes/no */
+  showPlayerYesNo();
+}
+
+function showPlayerYesNo(){
+  document.getElementById('player-name-display').textContent=playerName;
+  const inner=document.getElementById('player-inner');
+  inner.classList.remove('fade-in');void inner.offsetWidth;inner.classList.add('fade-in');
+  inner.innerHTML=`
+    <div class="player-question">Is this you, <span>${playerName}</span>? 👋</div>
+    <div class="player-video-frame">
+      <video id="player-vid" src="https://www.image2url.com/r2/default/videos/1776531335547-61ff2e1c-68c0-476c-8a4d-95e330fd3ab7.mp4"
+        autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video>
+    </div>
+    <div class="player-btn-row">
+      <button class="player-btn yes" onclick="sfxClick();goIntro()">✅ Yes, that's me!</button>
+      <button class="player-btn no" onclick="sfxClick();showNameEntry()">❌ No, I'm someone else</button>
+    </div>`;
+  const vid=document.getElementById('player-vid');
+  if(vid){vid.play().catch(()=>{});}
+}
+
+function showNameEntry(){
+  const inner=document.getElementById('player-inner');
+  inner.classList.remove('fade-in');void inner.offsetWidth;inner.classList.add('fade-in');
+  inner.innerHTML=`
+    <div class="name-entry">
+      <div class="name-label">What is your name? 😊</div>
+      <input class="name-input" id="name-input" type="text" placeholder="Type your name here..." maxlength="30"
+        onkeydown="if(event.key==='Enter')confirmName()">
+      <button class="bigbtn green" onclick="sfxClick();confirmName()" style="margin-top:4px">Let's Go! ▶</button>
+    </div>`;
+  setTimeout(()=>{const inp=document.getElementById('name-input');if(inp)inp.focus();},200);
+}
+
+function confirmName(){
+  const inp=document.getElementById('name-input');
+  const val=inp?inp.value.trim():'';
+  if(!val)return;
+  playerName=val;
+  goIntro();
+}
+
+/* ═══ BGM TOGGLE ═══════════════════════════════════════ */
+function goIntro(){
+  show('si');
+  buildIntro();
+}
+
+/* ═══ INTRO ══════════════════════════════════════════ */
+function buildIntro(){
+  G.tapped=new Set();
+  const g=document.getElementById('intro-ag');g.innerHTML='';
+  ['cow','cat','lion'].forEach((k,i)=>{
+    const b=makeAB(k,{bobDelay:i*.45,click:()=>tapIntro(k,b)});
+    b.id='ib-'+k;b.classList.add('bob');g.appendChild(b);
+  });
+  const nxt=document.getElementById('intro-next');nxt.style.display='none';
+  const h=document.getElementById('intro-hint');h.style.opacity='1';h.style.display='block';
+  h.textContent='Tap all 3 animals to continue!';
+}
+function tapIntro(k,b){
+  sfxClick();
+  /* Zoom in on this animal */
+  b.classList.remove('bob');
+  b.classList.add('zooming');
+  setTimeout(()=>{
+    b.classList.remove('zooming');
+    b.classList.add('bob','happy');
+  },700);
+  playAudio(k);
+  G.tapped.add(k);
+  if(G.tapped.size>=3){
+    const h=document.getElementById('intro-hint');
+    h.style.opacity='0';setTimeout(()=>h.style.display='none',400);
+    document.getElementById('intro-next').style.display='block';
+  }
+}
+
+/* ═══ CONFLICT ═══════════════════════════════════════ */
+function goConflict(){
+  stopAudio();
+  show('sc');
+  const ef=document.getElementById('sc-embers');ef.innerHTML='';
+  for(let i=0;i<22;i++){
+    const e=document.createElement('div');e.className='ember';
+    e.style.cssText=`left:${Math.random()*100}%;bottom:0;--d:${(Math.random()*3+2).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s`;
+    ef.appendChild(e);
+  }
+  const g=document.getElementById('sad-ag');g.innerHTML='';
+  ['cow','cat','lion'].forEach(k=>g.appendChild(makeAB(k,{cls:'sad',disabled:true,sz:'145px'})));
+  /* Loop fox audio until player presses Help */
+  setTimeout(()=>{playAudio('fox',null,true);},200);
+}
+
+/* ═══ MAP (with fox chase) ═══════════════════════════ */
+const FOX_CARD_POS={farm:{left:'27%',top:'50%'},forest:{left:'50%',top:'50%'},house:{left:'73%',top:'50%'}};
+
+function goMap(){
+  stopAudio(); /* stops fox/animal loop */
+  restoreBgm(); /* immediately restore BGM — map screen has no fox audio */
+  show('sm');
+  buildMapStars();
+  updateMap();
+  setTimeout(()=>animateFoxChase(G.foxLoc),400);
+}
+
+function buildMapStars(){
+  const sf=document.getElementById('sm-stars');sf.innerHTML='';
+  for(let i=0;i<60;i++){
+    const s=document.createElement('div');s.className='star-dot';
+    const sz=Math.random()*2.5+.8;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*2+1.2).toFixed(1)}s;animation-delay:${(Math.random()*2).toFixed(1)}s`;
+    sf.appendChild(s);
+  }
+}
+
+function animateFoxChase(target){
+  const runner=document.getElementById('map-fox-runner');
+  const pos=FOX_CARD_POS[target];
+  if(!pos)return;
+  // Start center
+  runner.style.transition='none';runner.style.left='50%';runner.style.top='50%';
+  runner.style.display='block';runner.style.opacity='0';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    runner.style.transition='left 2.2s cubic-bezier(.22,1,.36,1),top 2.2s cubic-bezier(.22,1,.36,1),opacity .3s';
+    runner.style.opacity='1';runner.style.left=pos.left;runner.style.top=pos.top;
+  }));
+}
+
+function updateMap(){
+  const d=G.done;
+  const fm=document.getElementById('mfarm'),fo=document.getElementById('mforest'),ho=document.getElementById('mhouse');
+  // Clear fox-here from all
+  [fm,fo,ho].forEach(el=>el.classList.remove('fox-here'));
+  if(d.has('farm')){fm.className='mb done';}
+  else fm.className='mb active';
+  if(d.has('forest')){fo.className='mb done';}
+  else fo.className=d.has('farm')?'mb active':'mb locked';
+  if(d.has('house')){ho.className='mb done';}
+  else ho.className=d.has('forest')?'mb active':'mb locked';
+  // Show fox badge on active chase target
+  const foxEl=document.getElementById('m'+G.foxLoc);
+  if(foxEl&&!d.has(G.foxLoc))foxEl.classList.add('fox-here');
+  const n=d.size;
+  document.getElementById('map-prog').style.width=(n/3*100)+'%';
+  document.getElementById('map-lbl').textContent=['Start at the Farm 🌾','Head to the Forest 🌳','Head to the House 🏠','All done! Fight the Fox! ⚔️'][Math.min(n,3)];
+  if(n>=3)document.getElementById('boss-btn').style.display='block';
+}
+
+function tryGoLoc(loc){
+  const ids={farm:'mfarm',forest:'mforest',house:'mhouse'};
+  const el=document.getElementById(ids[loc]);
+  if(el.classList.contains('locked')){animEl(el,'shk');return;}
+  goLoc(loc);
+}
+function goLoc(loc){
+  G.answered=false;
+  // Hide fox runner
+  document.getElementById('map-fox-runner').style.display='none';
+  show({farm:'sfarm',forest:'sforest',house:'shouse',boss:'sboss'}[loc]);
+  if(loc==='farm')buildFarm();
+  else if(loc==='forest')buildForest();
+  else if(loc==='house')buildHouse();
+  else buildBoss();
+}
+const LSND={farm:'cow',forest:'lion',house:'cat'};
+const LBTN={farm:'fp',forest:'fop',house:'hp'};
+function playLvl(lvl){
+  sfxClick();
+  const b=document.getElementById(LBTN[lvl]);
+  b.classList.add('playing');b.innerHTML='<span class="si">🔊</span>...';
+  playAudio(LSND[lvl],()=>{b.classList.remove('playing');b.innerHTML='<span class="si">🔊</span>LISTEN';});
+}
+
+/* ── Mini fox reaction helper ─── */
+function foxReact(screen,onDone){
+  const img=document.getElementById(screen+'-fox-img');
+  const bub=document.getElementById(screen+'-fox-bubble');
+  if(!img||!bub)return;
+  bub.textContent='Oh no... 😱';
+  setTimeout(()=>{
+    bub.textContent='Time to RUN! 🏃💨';
+    /* Fox run sound — loud */
+    const fr=AU.foxrun;
+    if(fr){fr.currentTime=0;fr.volume=1.0;fr.play().catch(()=>{});}
+    setTimeout(()=>{
+      img.classList.add('run-off');
+      setTimeout(()=>{if(onDone)onDone();},1900);
+    },800);
+  },1300);
+}
+
+/* ═══ FARM ═══════════════════════════════════════════ */
+function buildFarm(){
+  const g=document.getElementById('farm-animals');g.innerHTML='';clearFb('farm-fb');
+  // Reset mini fox
+  const img=document.getElementById('farm-fox-img'),bub=document.getElementById('farm-fox-bubble');
+  img.className='mini-fox-img';bub.textContent="I'm watching you... 👀";
+  document.getElementById('farm-fox-wrap').style.opacity='1';
+  shuffle(['cow','cat']).forEach((k,i)=>{
+    const b=makeABCard(k,{sz:k==='cow'?'260px':'235px',bobDelay:i*.5,click:()=>farmAns(k,b)});
+    b.classList.add('bob');g.appendChild(b);
+  });
+  setTimeout(()=>playLvl('farm'),700);
+}
+function farmAns(k,b){
+  if(G.answered)return;G.answered=true;
+  document.querySelectorAll('#farm-animals .ab-card').forEach(x=>x.disabled=true);
+  if(k==='cow'){
+    sfxCorrect();b.classList.remove('bob');animEl(b,'ok');
+    setFb('farm-fb',true,'✅ Correct! The Cow makes the "Moo" sound! 🎉');
+    playAudio('cow');spawnBurst(b);
+    // Fox reacts and runs
+    foxReact('farm',()=>{
+      G.done.add('farm');G.foxLoc='forest';
+      setTimeout(()=>goMap(),400);
+    });
+  }else{
+    sfxWrong();animEl(b,'no');
+    /* Play the animal they picked so they hear its sound */
+    playAudio(k);
+    setFb('farm-fb',false,`❌ That's a ${A[k].n} — "${A[k].say}"! Press 🔊 to hear again.`);
+    setTimeout(()=>{
+      document.querySelectorAll('#farm-animals .ab-card').forEach(x=>x.disabled=false);
+      clearFb('farm-fb');G.answered=false;playLvl('farm');
+    },2200);
+  }
+}
+
+/* ═══ FOREST ════════════════════════════════════════ */
+function buildForest(){
+  const sc=document.getElementById('forest-scene');sc.innerHTML='';clearFb('forest-fb');
+  // Reset mini fox
+  const img=document.getElementById('forest-fox-img'),bub=document.getElementById('forest-fox-bubble');
+  img.className='mini-fox-img';bub.textContent="I'm watching you... 👀";
+  const dist=[...DISTRACT]; // only cow
+  const all=[{isLion:true},...dist].sort(()=>Math.random()-.5);
+  all.forEach((it,i)=>{
+    const pos=FOREST_POS[i]||{left:Math.random()*60+10+'%',top:Math.random()*20+40+'%'};
+    const d=document.createElement('div');d.className='forest-item';
+    d.style.left=pos.left;d.style.top=pos.top;
+    const fd=(2+Math.random()*1.5).toFixed(1)+'s',fdel=(Math.random()*1).toFixed(1)+'s';
+    d.style.setProperty('--fd',fd);d.style.setProperty('--fdel',fdel);
+    const card=document.createElement('div');card.className='fi-card';
+    if(it.isLion){
+      d.classList.add('lion-hidden');
+      const img2=document.createElement('img');img2.src=IMGS.lion;img2.alt='?';img2.style.cssText='width:160px;height:160px';
+      const lbl=document.createElement('div');lbl.className='fi-lbl';
+      const q=document.createElement('span');q.className='lion-q';q.textContent='?';
+      lbl.appendChild(q);card.appendChild(img2);card.appendChild(lbl);
+      d.appendChild(card);d.onclick=()=>forestAns(true,d,lbl);
+    }else{
+      // Show cow as image if available, else emoji
+      if(it.img){
+        const img3=document.createElement('img');img3.src=it.img;img3.alt=it.n;img3.style.cssText='width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(0,0,0,.55))';
+        const lbl=document.createElement('div');lbl.className='fi-lbl';lbl.textContent=it.n;
+        card.appendChild(img3);card.appendChild(lbl);
+      }else{
+        const em=document.createElement('div');em.className='fi-em';em.textContent=it.e;
+        const lbl=document.createElement('div');lbl.className='fi-lbl';lbl.textContent=it.n;
+        card.appendChild(em);card.appendChild(lbl);
+      }
+      d.appendChild(card);
+      d.onclick=()=>forestAns(false,d,null);
+    }
+    sc.appendChild(d);
+  });
+  setTimeout(()=>playLvl('forest'),700);
+}
+function forestAns(isLion,el,lbl){
+  if(G.answered)return;
+  if(isLion){
+    sfxCorrect();G.answered=true;el.classList.add('ok');
+    if(lbl){lbl.innerHTML='<div class="fi-lbl">Lion!</div>';}
+    setFb('forest-fb',true,'✅ Correct! The Lion makes the "Roar" sound! 🦁');
+    playAudio('lion');spawnBurst(el);
+    foxReact('forest',()=>{G.done.add('forest');G.foxLoc='house';setTimeout(()=>goMap(),400);});
+  }else{
+    sfxWrong();el.classList.add('no');
+    setFb('forest-fb',false,'❌ That\'s the Cow! Listen again and find the Lion 🦁');
+    setTimeout(()=>{el.classList.remove('no');clearFb('forest-fb');},1600);
+  }
+}
+
+/* ═══ HOUSE ═════════════════════════════════════════ */
+function buildHouse(){
+  G.answered=false;clearFb('house-fb');
+  // Reset mini fox
+  const img=document.getElementById('house-fox-img'),bub=document.getElementById('house-fox-bubble');
+  img.className='mini-fox-img';bub.textContent="I'm watching you... 👀";
+  const cb=document.getElementById('house-cow-btn'),catb=document.getElementById('house-cat-btn');
+  cb.disabled=false;catb.disabled=false;
+  cb.classList.remove('ok','no');catb.classList.remove('ok','no');
+  document.getElementById('house-cow-wrap').style.opacity='1';
+  document.getElementById('house-cat-wrap').style.opacity='1';
+  const d=document.getElementById('house-drop');
+  d.innerHTML='🏠<div class="dz-lbl">Drop here</div>';
+  d.classList.remove('over','done');
+  setTimeout(()=>playLvl('house'),700);
+  houseAddTouchHandlers();
+}
+let hDragging=null;
+function hDragStart(k,e){hDragging=k;e.dataTransfer.setData('hk',k);}
+function houseAns(k){
+  if(G.answered)return;G.answered=true;
+  document.getElementById('house-cow-btn').disabled=true;
+  document.getElementById('house-cat-btn').disabled=true;
+  if(k==='cat'){
+    sfxCorrect();
+    const catB=document.getElementById('house-cat-btn');
+    animEl(catB,'ok');document.getElementById('house-cat-wrap').style.opacity='0';
+    const d=document.getElementById('house-drop');
+    const img=document.createElement('img');
+    img.src=IMGS.cat;img.style.cssText='width:82px;height:82px;object-fit:contain';
+    d.innerHTML='';d.appendChild(img);d.classList.add('done');
+    setTimeout(()=>{img.classList.add('cat-enter');},300);
+    setFb('house-fb',true,'✅ Correct! The Cat is back home! "Meow!" 🐱');
+    playAudio('cat');spawnBurst(d);
+    foxReact('house',()=>{G.done.add('house');G.foxLoc='boss';setTimeout(()=>goMap(),400);});
+  }else{
+    sfxWrong();const lionB=document.getElementById('house-cow-btn');
+    animEl(lionB,'no');
+    playAudio('lion');
+    setFb('house-fb',false,'❌ That\'s a Lion — "Roar"! Try the other one.');
+    setTimeout(()=>{
+      document.getElementById('house-cow-btn').disabled=false;
+      document.getElementById('house-cat-btn').disabled=false;
+      clearFb('house-fb');G.answered=false;
+    },2200);
+  }
+}
+function onHouseDrop(e){
+  e.preventDefault();
+  const k=e.dataTransfer.getData('hk')||hDragging;
+  if(k)houseAns(k);
+  document.getElementById('house-drop').classList.remove('over');
+}
+
+/* ── HOUSE TOUCH DRAG ── */
+function houseAddTouchHandlers(){
+  ['house-cow-btn','house-cat-btn'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el||el._houseTouchSet)return;
+    el._houseTouchSet=true;
+    const k=id==='house-cat-btn'?'cat':'lion';
+    el.addEventListener('touchstart',e=>{
+      if(el.disabled)return;
+      e.preventDefault();
+      hDragging=k;
+      const t=e.touches[0];
+      showGhost(k,t.clientX,t.clientY);
+      el.classList.add('dragging');
+      document.getElementById('house-drop').classList.add('over');
+    },{passive:false});
+  });
+  document.addEventListener('touchmove',e=>{
+    if(!hDragging)return;
+    e.preventDefault();
+    const t=e.touches[0];
+    moveGhost(t.clientX,t.clientY);
+  },{passive:false});
+  document.addEventListener('touchend',e=>{
+    if(!hDragging)return;
+    const t=e.changedTouches[0];
+    hideGhost();
+    document.querySelectorAll('#house-cow-btn,#house-cat-btn').forEach(d=>d.classList.remove('dragging'));
+    document.getElementById('house-drop').classList.remove('over');
+    const el=document.elementFromPoint(t.clientX,t.clientY);
+    if(el){
+      const dz=el.closest('.drop-zone')||el.closest('.house-drop-area');
+      if(dz){houseAns(hDragging);}
+    }
+    hDragging=null;
+  },{passive:false});
+}
+
+/* ═══ BOSS ═══════════════════════════════════════════ */
+function buildBoss(){
+  G.bMatched={lion:false,cow:false,cat:false};G.bSelected=null;
+  document.getElementById('boss-intro').style.display='flex';
+  document.getElementById('boss-game').style.display='none';
+  const sf=document.getElementById('sboss-stars');sf.innerHTML='';
+  for(let i=0;i<65;i++){
+    const s=document.createElement('div');s.className='star-dot';
+    const sz=Math.random()*2.5+.8;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*2+1).toFixed(1)}s;animation-delay:${(Math.random()*2).toFixed(1)}s`;
+    sf.appendChild(s);
+  }
+  /* Loop fox audio on boss intro until player accepts */
+  setTimeout(()=>{playAudio('fox',null,true);},300);
+}
+function startBossGame(){
+  stopAudio(); /* stops fox loop */
+  restoreBgm(); /* restore BGM for boss game */
+  document.getElementById('boss-intro').style.display='none';
+  document.getElementById('boss-game').style.display='block';
+  document.getElementById('boss-score').textContent='⭐ 0 / 3';
+  document.getElementById('boss-prog').style.width='0%';
+  ['lion','cow','cat'].forEach(k=>{
+    document.getElementById('sconf-'+k).style.display='none';
+    document.getElementById('sdrop-'+k).textContent='Drop here';
+    document.getElementById('sdrop-'+k).style.display='flex';
+    document.getElementById('sdrop-'+k).classList.remove('drag-over');
+    document.getElementById('sbox-'+k).classList.remove('matched');
+  });
+  clearFb('boss-fb');
+  const col=document.getElementById('boss-right-col');col.innerHTML='';
+  shuffle(['lion','cow','cat']).forEach(k=>{
+    const d=document.createElement('div');d.className='boss-drag-animal';d.id='drag-'+k;
+    d.draggable=true;d.ondragstart=e=>bossDragStart(k,e);d.onclick=()=>bossClickSelect(k);
+    const img=document.createElement('img');img.src=IMGS[k];img.alt=A[k].n;
+    const nm=document.createElement('div');nm.className='ab-nm';
+    nm.innerHTML=`${A[k].n} <span style="color:#FFD700;font-size:.85em">"${A[k].say}"</span>`;
+    d.appendChild(img);d.appendChild(nm);col.appendChild(d);
+  });
+  /* Attach sbox click listeners */
+  ['lion','cow','cat'].forEach(sk=>{
+    const box=document.getElementById('sbox-'+sk);
+    if(box&&!box._bossListener){
+      box._bossListener=true;
+      box.addEventListener('click',()=>{if(G.bSelected&&!G.bMatched[G.bSelected])handleBossMatch(G.bSelected,sk);});
+    }
+  });
+  bossAddTouchHandlers();
+}
+let bossDragKey=null;
+function bossDragStart(k,e){
+  bossDragKey=k;e.dataTransfer.setData('bk',k);
+  document.getElementById('drag-'+k)?.classList.add('dragging');
+  setTimeout(()=>document.getElementById('drag-'+k)?.classList.remove('dragging'),200);
+}
+function bossClickSelect(k){
+  if(G.bMatched[k])return;
+  if(G.bSelected&&G.bSelected!==k)document.getElementById('drag-'+G.bSelected)?.classList.remove('selected');
+  if(G.bSelected===k){document.getElementById('drag-'+k).classList.remove('selected');G.bSelected=null;}
+  else{
+    sfxClick();G.bSelected=k;document.getElementById('drag-'+k).classList.add('selected');
+    setFb('boss-fb',null,'👆 Now click the correct sound box!');
+    document.getElementById('boss-fb').className='fb-toast ok';
+    setTimeout(()=>clearFb('boss-fb'),2000);
+  }
+}
+function handleBossDrop(soundKey,e){
+  e.preventDefault();
+  document.getElementById('sbox-'+soundKey).querySelector('.sbox-drop').classList.remove('drag-over');
+  const animalKey=e.dataTransfer.getData('bk')||bossDragKey;
+  if(!animalKey)return;
+  handleBossMatch(animalKey,soundKey);
+}
+function handleBossMatch(animalKey,soundKey){
+  if(G.bMatched[animalKey])return;
+  if(animalKey===soundKey){
+    sfxCorrect();G.bMatched[animalKey]=true;
+    if(G.bSelected===animalKey){document.getElementById('drag-'+animalKey)?.classList.remove('selected');G.bSelected=null;}
+    const mc=Object.values(G.bMatched).filter(v=>v).length;
+    document.getElementById('boss-score').textContent='⭐ '+mc+' / 3';
+    document.getElementById('boss-prog').style.width=(mc/3*100)+'%';
+    setFb('boss-fb',true,'✅ Correct! '+A[animalKey].n+' — "'+A[animalKey].say+'"');
+    showHabitatPopup(animalKey,()=>{
+      document.getElementById('drag-'+animalKey)?.classList.add('matched-out');
+      document.getElementById('sdrop-'+animalKey).style.display='none';
+      document.getElementById('sconf-'+animalKey).style.display='flex';
+      document.getElementById('sbox-'+animalKey).classList.add('matched');
+      if(mc>=3)setTimeout(()=>showEnd(),1200);
+    });
+  }else{
+    sfxWrong();animEl(document.getElementById('sbox-'+soundKey),'wrong-shake');
+    setFb('boss-fb',false,'❌ Not quite! Try dragging a different animal.');
+    setTimeout(()=>clearFb('boss-fb'),1800);
+  }
+}
+function showHabitatPopup(animalKey,cb){
+  const popup=document.getElementById('habitat-popup');
+  const aImg=document.getElementById('popup-animal');
+  popup.style.backgroundImage=`url('${HAB_BG2[animalKey]}')`;
+  aImg.src=IMGS[animalKey];
+  aImg.style.cssText=animalKey==='cow'?'width:260px;height:260px':'width:230px;height:230px';
+  document.getElementById('hab-text').textContent=HAB_MSG[animalKey];
+  popup.classList.add('show');playAudio(animalKey);
+  setTimeout(()=>{popup.classList.remove('show');if(cb)cb();},3200);
+}
+
+/* ═══ YEAY SFX ════════════════════════════════════════ */
+function sfxYeay(){
+  try{
+    const c=getSfxCtx();
+    [[523,0],[659,.1],[784,.2],[1047,.35],[1318,.5]].forEach(([f,t])=>{
+      const o=c.createOscillator(),g=c.createGain();
+      o.type='triangle';o.connect(g);g.connect(c.destination);
+      o.frequency.setValueAtTime(f,c.currentTime+t);
+      g.gain.setValueAtTime(0,c.currentTime+t);
+      g.gain.linearRampToValueAtTime(.38,c.currentTime+t+.04);
+      g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.7);
+      o.start(c.currentTime+t);o.stop(c.currentTime+t+.75);
+    });
+    [2093,2637,3136].forEach((f,i)=>{
+      const o=c.createOscillator(),g=c.createGain();
+      o.type='sine';o.connect(g);g.connect(c.destination);
+      const t=.55+i*.08;
+      g.gain.setValueAtTime(0,c.currentTime+t);
+      g.gain.linearRampToValueAtTime(.15,c.currentTime+t+.02);
+      g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.4);
+      o.frequency.value=f;o.start(c.currentTime+t);o.stop(c.currentTime+t+.45);
+    });
+  }catch(e){}
+}
+
+/* ═══ TOUCH DRAG (boss game) ════════════════════════ */
+let touchDragKey=null;
+const ghost=()=>document.getElementById('drag-ghost');
+const ghostImg=()=>document.getElementById('drag-ghost-img');
+const ghostLbl=()=>document.getElementById('drag-ghost-lbl');
+
+function showGhost(k,x,y){
+  const g=ghost();if(!g)return;
+  ghostImg().src=IMGS[k];
+  ghostLbl().innerHTML=`${A[k].n} <span style="color:#FFD700">"${A[k].say}"</span>`;
+  g.style.display='flex';g.style.left=x+'px';g.style.top=y+'px';
+}
+function moveGhost(x,y){const g=ghost();if(g)g.style.cssText=`position:fixed;pointer-events:none;z-index:9999;opacity:.88;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6));left:${x}px;top:${y}px`;}
+function hideGhost(){const g=ghost();if(g)g.style.display='none';}
+
+function bossAddTouchHandlers(){
+  /* Called after animals are built */
+  document.querySelectorAll('.boss-drag-animal').forEach(el=>{
+    const k=el.id.replace('drag-','');
+    el.addEventListener('touchstart',e=>{
+      if(G.bMatched[k])return;
+      e.preventDefault();
+      touchDragKey=k;
+      const t=e.touches[0];
+      showGhost(k,t.clientX,t.clientY);
+      el.classList.add('dragging');
+      /* Highlight all drop zones */
+      document.querySelectorAll('.sbox-drop').forEach(d=>d.classList.add('drag-over'));
+    },{passive:false});
+  });
+  document.addEventListener('touchmove',e=>{
+    if(!touchDragKey)return;
+    e.preventDefault();
+    const t=e.touches[0];
+    moveGhost(t.clientX,t.clientY);
+    /* Highlight hovered sbox-drop */
+    const el=document.elementFromPoint(t.clientX,t.clientY);
+    document.querySelectorAll('.sbox-drop').forEach(d=>d.style.borderColor='');
+    if(el){
+      const drop=el.closest('.sbox');
+      if(drop){drop.querySelector('.sbox-drop').style.borderColor='#FFD700';drop.querySelector('.sbox-drop').style.background='rgba(255,215,0,.18)';}
+    }
+  },{passive:false});
+  document.addEventListener('touchend',e=>{
+    if(!touchDragKey)return;
+    const t=e.changedTouches[0];
+    hideGhost();
+    document.querySelectorAll('.boss-drag-animal').forEach(d=>d.classList.remove('dragging'));
+    document.querySelectorAll('.sbox-drop').forEach(d=>{d.classList.remove('drag-over');d.style.borderColor='';d.style.background='';});
+    /* Find the sbox under finger */
+    const el=document.elementFromPoint(t.clientX,t.clientY);
+    if(el){
+      const sbox=el.closest('.sbox');
+      if(sbox){
+        const soundKey=sbox.id.replace('sbox-','');
+        handleBossMatch(touchDragKey,soundKey);
+      }
+    }
+    touchDragKey=null;
+  },{passive:false});
+}
+
+function showEnd(){
+  show('send');
+  sfxYeay();
+  /* Confetti */
+  const pieces=['🎊','🎉','⭐','🌟','✨','🎈','🌈'];
+  for(let i=0;i<32;i++){
+    const c=document.createElement('div');c.className='conf-piece';
+    c.textContent=pieces[Math.floor(Math.random()*pieces.length)];
+    c.style.cssText=`left:${Math.random()*100}%;font-size:${(Math.random()*1.8+1).toFixed(1)}rem;--d:${(Math.random()*3+2.5).toFixed(1)}s;animation-delay:${(Math.random()*2).toFixed(1)}s`;
+    document.getElementById('game').appendChild(c);setTimeout(()=>c.remove(),9000);
+  }
+  /* Animals */
+  const g=document.getElementById('end-ag');g.innerHTML='';
+  ['cow','cat','lion'].forEach((k,i)=>{
+    const b=makeAB(k,{cls:'happy',sz:k==='cow'?'140px':'125px',bobDelay:i*.45,click:()=>{animEl(b,'ok');playAudio(k);}});
+    b.classList.add('bob');g.appendChild(b);
+  });
+  const s=Object.values(G.bMatched).filter(v=>v).length;
+  document.getElementById('end-stars').textContent='⭐'.repeat(s)+'☆'.repeat(3-s);
+  /* Personalised message — no box */
+  const isDarwish=playerName.trim().toLowerCase()==='darwish';
+  const msgEl=document.getElementById('end-msg');
+  if(isDarwish){
+    msgEl.innerHTML=`<img class="darwish-img" src="https://www.image2url.com/r2/default/images/1776571537674-66a07162-5160-4777-97a9-84a1014f520c.png" alt="Darwish"><span class="end-champ-txt">Yeayyy Darwish! You're a champion! 🏆</span>`;
+  }else{
+    msgEl.innerHTML=`<span class="end-champ-txt">${["Don't give up! Try again! 💪","Good job, keep it up! 👍","Amazing! Almost perfect! 🎊",`Congratulations, ${playerName}! You're a champion! 🏆`][s]}</span>`;
+  }
+}
+
+/* ═══ BURST ══════════════════════════════════════════ */
+function spawnBurst(el){
+  const rect=el.getBoundingClientRect?el.getBoundingClientRect():{left:window.innerWidth/2,top:window.innerHeight/2,width:0,height:0};
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  ['⭐','✨','🎊','💥','🌟'].forEach((_,j)=>{
+    for(let i=0;i<2;i++){
+      const p=document.createElement('div');
+      p.textContent=['⭐','✨','🎊','💥','🌟'][Math.floor(Math.random()*5)];
+      p.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;font-size:${Math.random()*1.2+1}rem;pointer-events:none;z-index:500;transition:all 1.1s ease;opacity:1`;
+      document.body.appendChild(p);
+      const ang=Math.random()*360,dist=55+Math.random()*85;
+      setTimeout(()=>{p.style.transform=`translate(${Math.cos(ang*Math.PI/180)*dist}px,${Math.sin(ang*Math.PI/180)*dist}px)`;p.style.opacity='0';},50);
+      setTimeout(()=>p.remove(),1300);
+    }
+  });
+}
+
+/* ═══ RESTART ════════════════════════════════════════ */
+function restartGame(){
+  resetState();stopAudio();
+  document.getElementById('mfarm').className='mb active';
+  document.getElementById('mforest').className='mb locked';
+  document.getElementById('mhouse').className='mb locked';
+  document.getElementById('boss-btn').style.display='none';
+  document.getElementById('map-fox-runner').style.display='none';
+  buildCover();show('scover');
+}
+
+/* ═══ INIT ═══════════════════════════════════════════ */
+buildCover();
+document.addEventListener('click',()=>{
+  Object.values(AU).forEach(a=>a.load());
+  try{getSfxCtx().resume();}catch(e){}
+  startBgm();
+},{once:true});
+</script>
+</body>
+</html>
